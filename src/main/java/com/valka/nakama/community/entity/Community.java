@@ -4,15 +4,15 @@ import com.valka.nakama.community.enums.CommunityJoinPolicy;
 import com.valka.nakama.community.enums.CommunityStatus;
 import com.valka.nakama.community.enums.CommunityVisibility;
 import jakarta.persistence.*;
-import lombok.AllArgsConstructor;
-import lombok.Builder;
-import lombok.NoArgsConstructor;
+import lombok.*;
 
 import java.time.LocalDateTime;
 import java.util.UUID;
 
 @Entity
 @Table(name = "communities")
+@Getter
+@Setter
 @AllArgsConstructor
 @NoArgsConstructor
 @Builder
@@ -26,7 +26,7 @@ public class Community {
 
     private String description;
 
-    @Column(unique = true)
+    @Column(unique = true, length = 100)
     private String imageUrl;
 
     @Enumerated(EnumType.STRING)
