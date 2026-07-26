@@ -2,10 +2,7 @@ package com.valka.nakama.community.util;
 
 import org.springframework.web.multipart.MultipartFile;
 
-import java.io.BufferedOutputStream;
-import java.io.FileOutputStream;
-import java.io.IOException;
-import java.io.InputStream;
+import java.io.*;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -55,9 +52,9 @@ public final class ImageUtil {
         }
     }
 
-    public static void saveProfilePicture(MultipartFile multipartFile, Path guildPfpPath) {
+    public static void saveProfilePicture(byte[] imageBytes, Path guildPfpPath) {
         try(
-                InputStream in = multipartFile.getInputStream();
+                InputStream in = new ByteArrayInputStream(imageBytes);
                 BufferedOutputStream out = new BufferedOutputStream(new FileOutputStream(guildPfpPath.toFile()))
         ){
             byte[] buffer = new byte[4096];
@@ -73,15 +70,13 @@ public final class ImageUtil {
         }
     }
 
-    public static Path resolveProfilePicturePath(MultipartFile multipartFile, Path guildDir, UUID guildId) {
-        String fileName = multipartFile.getOriginalFilename();
-        String contentType = multipartFile.getContentType();
+    public static Path resolveProfilePicturePath(String fileName, String contentType, Path guildDir, UUID guildId) {
 
         if (contentType == null) {
             throw new IllegalArgumentException("Unknown file type");
         }
 
-        String extension = switch (multipartFile.getContentType()) {
+        String extension = switch (contentType) {
             case "image/jpeg" -> ".jpg";
             case "image/jpg" -> ".jpg";
             case "image/gif" -> ".gif";
