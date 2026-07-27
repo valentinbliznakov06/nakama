@@ -1,6 +1,9 @@
 package com.valka.nakama.community.service.impl;
 
+import bg.senpai.common.dtos.PageResponseDTO;
+import com.valka.nakama.community.dto.CommunityDTO;
 import com.valka.nakama.community.dto.CreateCommunityRequestDTO;
+import com.valka.nakama.community.dto.GetMyCommunityRequestDTO;
 import com.valka.nakama.community.entity.Community;
 import com.valka.nakama.community.entity.CommunityMembership;
 import com.valka.nakama.community.enums.*;
@@ -9,6 +12,8 @@ import com.valka.nakama.community.service.CommunityMembershipService;
 import com.valka.nakama.community.util.ImageUtil;
 import lombok.RequiredArgsConstructor;
 import org.springframework.core.task.TaskExecutor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
@@ -17,6 +22,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 import java.io.IOException;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 
@@ -124,4 +130,25 @@ public class CommunityServiceImpl {
                         )
                 );
     }
+
+    @Transactional(readOnly = true)
+    public GetMyCommunityRequestDTO getMyCommunities(UUID ownerId, Pageable pageable){
+        Page<Community> communityPage = communityRepository.findByOwnerId(ownerId, pageable);
+
+        List<CommunityDTO> myCommunities = communityPage
+                .map(c -> CommunityDTO
+                        .builder()
+                        .id(c.getId())
+                        .imageUrl(c.getImageUrl())
+                        .status(c.getStatus())
+                        .visibility(c.getVisibility())
+                        .joinPolicy(c.getJoinPolicy())
+                        .ownerId(c.getOwnerId())
+                        .description(c.getDescription())
+                        .build()
+                ).toList();
+
+        return new GetMyCommunityRequestDTO(communityPage, myCommunities);
+    }
+
 }
