@@ -4,6 +4,7 @@ import bg.senpai.common.dtos.PageResponseDTO;
 import com.valka.nakama.community.dto.CommunityDTO;
 import com.valka.nakama.community.dto.CreateCommunityRequestDTO;
 import com.valka.nakama.community.dto.GetMyCommunityRequestDTO;
+import com.valka.nakama.community.dto.UpdateCommunityRequestDTO;
 import com.valka.nakama.community.entity.Community;
 import com.valka.nakama.community.entity.CommunityMembership;
 import com.valka.nakama.community.enums.*;
@@ -80,6 +81,12 @@ public class CommunityServiceImpl {
                 .build()
         );
 
+        setImage(savedCommunity, savedCommunityMembership, imageBytes, originalFilename, contentType);
+
+        return savedCommunity;
+    }
+
+    private void setImage(Community savedCommunity, CommunityMembership savedCommunityMembership, byte[] imageBytes, String originalFilename, String contentType) {
         final UUID communityId = savedCommunity.getId();
         final UUID membershipId = savedCommunityMembership.getId();
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
@@ -98,8 +105,6 @@ public class CommunityServiceImpl {
                 }
             }
         });
-
-        return savedCommunity;
     }
 
     private void saveImage(byte[] imageBytes, String originalFilename, String contentType, UUID communityId) {
@@ -134,6 +139,9 @@ public class CommunityServiceImpl {
     @Transactional(readOnly = true)
     public GetMyCommunityRequestDTO getMyCommunities(UUID ownerId, Pageable pageable){
         Page<Community> communityPage = communityRepository.findByOwnerId(ownerId, pageable);
+        if(communityPage == null){
+            throw new IllegalArgumentException("Nothing here ig");
+        }
 
         List<CommunityDTO> myCommunities = communityPage
                 .map(c -> CommunityDTO
@@ -149,6 +157,57 @@ public class CommunityServiceImpl {
                 ).toList();
 
         return new GetMyCommunityRequestDTO(communityPage, myCommunities);
+    }
+
+    @Transactional
+    public void updateCommunity(UUID userId, String name, UpdateCommunityRequestDTO dto) {
+        Community community = communityRepository.findByOwnerIdAndName(userId, name)
+                .orElseThrow(() -> new IllegalArgumentException("No community ig"));
+
+        if (!community.getOwnerId().equals(userId)) {
+            throw new IllegalStateException("You do not have permission bro");
+        }
+
+        final byte[] imageBytes;
+        final String originalFilename;
+        final String contentType;
+        try {
+            if (dto.getImage() != null && !dto.getImage().isEmpty()) {
+                imageBytes = dto.getImage().get().getBytes();
+                originalFilename = dto.getImage().get().getOriginalFilename();
+                contentType = dto.getImage().get().getContentType();
+            } else {
+                imageBytes = null;
+                originalFilename = null;
+                contentType = null;
+            }
+        } catch (IOException e) {
+            throw new RuntimeException("Error occurred reading the shit", e);
+        }
+
+        if (dto.getName() != null) dto.getName().ifPresent(community::setName);
+        if (dto.getDescription() != null) dto.getDescription().ifPresent(community::setDescription);
+        if (dto.getVisibility() != null) dto.getVisibility().ifPresent(community::setVisibility);
+        if (dto.getJoinPolicy() != null) dto.getJoinPolicy().ifPresent(community::setJoinPolicy);
+        if (dto.getStatus() != null) dto.getStatus().ifPresent(community::setStatus);
+
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                if (imageBytes != null) {
+                    CompletableFuture.runAsync(() -> saveImage(imageBytes, originalFilename, contentType, community.getId()), taskExecutor)
+                            .exceptionally(ex -> {
+                                transactionTemplate.execute(status -> {
+                                    Community threadCommunity = communityRepository.findById(community.getId()).orElseThrow(() -> new IllegalArgumentException("No community ig"));
+                                    threadCommunity.setImageUrl(null);
+                                    return null;
+                                });
+                                return null;
+                            });
+                }
+            }
+        });
+
     }
 
 }
