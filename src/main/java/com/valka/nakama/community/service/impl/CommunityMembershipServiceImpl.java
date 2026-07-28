@@ -41,4 +41,41 @@ public class CommunityMembershipServiceImpl {
 
         return communityMembershipRepository.save(membership);
     }
+
+    @Transactional
+    public void leaveCommunity(UUID communityId, UUID userId){
+        Community community = communityService.findById(communityId);
+        CommunityMembership membership = communityMembershipRepository.findByCommunityIdAndUserId(communityId, userId)
+                .orElseThrow(
+                        () -> new IllegalArgumentException("Either u left long ago or u js were not there ")
+                );
+
+        if(membership.getRole() != CommunityMemberRole.OWNER){
+            communityMembershipRepository.delete(membership);
+        }else{
+            if(communityMembershipRepository.countByCommunityIdAndRole(communityId, membership.getRole()) <= 1){
+                throw new IllegalArgumentException("No other owner");
+            }
+
+            communityMembershipRepository.delete(membership);
+        }
+    }
+
+    @Transactional
+    public void removeMember(UUID communityId, UUID userId, UUID memberId){
+
+            CommunityMembership userMembership = communityMembershipRepository
+                    .findByCommunityIdAndUserId(communityId, userId)
+                    .orElseThrow(
+                            () -> new IllegalArgumentException("No such membership")
+                    );
+
+            if(userMembership.getRole() == CommunityMemberRole.ADMIN && !userMembership.getId().equals(memberId)){
+                communityMembershipRepository.delete(communityMembershipRepository
+                        .findByCommunityIdAndUserId(communityId, memberId)
+                        .orElseThrow(
+                                () -> new IllegalArgumentException("No such membership")
+                        ));
+            }
+    }
 }

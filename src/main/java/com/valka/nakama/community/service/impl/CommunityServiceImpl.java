@@ -190,6 +190,7 @@ public class CommunityServiceImpl {
         if (dto.getVisibility() != null) dto.getVisibility().ifPresent(community::setVisibility);
         if (dto.getJoinPolicy() != null) dto.getJoinPolicy().ifPresent(community::setJoinPolicy);
         if (dto.getStatus() != null) dto.getStatus().ifPresent(community::setStatus);
+        if (dto.getOwnerId() != null) dto.getOwnerId().ifPresent(community::setOwnerId);
 
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
             @Override

@@ -10,6 +10,7 @@ import lombok.Setter;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.Optional;
+import java.util.UUID;
 
 @Getter
 @Setter
@@ -18,6 +19,8 @@ public class UpdateCommunityRequestDTO {
     private Optional<@Size(min = 3, max = 50) String> name;
 
     private Optional<@Size(max = 500) String> description;
+
+    private Optional<UUID> ownerId;
 
     private Optional<CommunityVisibility> visibility;
 
