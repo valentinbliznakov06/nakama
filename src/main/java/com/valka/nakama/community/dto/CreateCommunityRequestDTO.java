@@ -1,7 +1,9 @@
 package com.valka.nakama.community.dto;
 
+import com.valka.nakama.community.entity.Community;
 import com.valka.nakama.community.enums.CommunityJoinPolicy;
 import com.valka.nakama.community.enums.CommunityVisibility;
+import com.valka.nakama.community.service.CommunityService;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import lombok.Getter;

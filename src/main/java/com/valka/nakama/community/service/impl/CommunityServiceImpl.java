@@ -1,6 +1,5 @@
 package com.valka.nakama.community.service.impl;
 
-import bg.senpai.common.dtos.PageResponseDTO;
 import com.valka.nakama.community.dto.CommunityDTO;
 import com.valka.nakama.community.dto.CreateCommunityRequestDTO;
 import com.valka.nakama.community.dto.GetMyCommunityRequestDTO;
@@ -10,6 +9,7 @@ import com.valka.nakama.community.entity.CommunityMembership;
 import com.valka.nakama.community.enums.*;
 import com.valka.nakama.community.repository.CommunityRepository;
 import com.valka.nakama.community.service.CommunityMembershipService;
+import com.valka.nakama.community.service.CommunityService;
 import com.valka.nakama.community.util.ImageUtil;
 import lombok.RequiredArgsConstructor;
 import org.springframework.core.task.TaskExecutor;
@@ -29,13 +29,14 @@ import java.util.concurrent.CompletableFuture;
 
 @RequiredArgsConstructor
 @Service
-public class CommunityServiceImpl {
+public class CommunityServiceImpl implements CommunityService {
     private final CommunityRepository communityRepository;
     private final CommunityMembershipService communityMembershipService;
     private final TransactionTemplate transactionTemplate;
     private final TaskExecutor taskExecutor;
 
     @Transactional
+    @Override
     public Community createCommunity(CreateCommunityRequestDTO dto, UUID userId) {
 
         final byte[] imageBytes;
@@ -127,6 +128,7 @@ public class CommunityServiceImpl {
     }
 
     @Transactional(readOnly = true)
+    @Override
     public Community getCommunityById(UUID communityId) {
         return communityRepository.findById(communityId)
                 .orElseThrow(() ->
@@ -137,6 +139,7 @@ public class CommunityServiceImpl {
     }
 
     @Transactional(readOnly = true)
+    @Override
     public GetMyCommunityRequestDTO getMyCommunities(UUID ownerId, Pageable pageable){
         Page<Community> communityPage = communityRepository.findByOwnerId(ownerId, pageable);
         if(communityPage == null){
@@ -160,8 +163,9 @@ public class CommunityServiceImpl {
     }
 
     @Transactional
-    public void updateCommunity(UUID userId, String name, UpdateCommunityRequestDTO dto) {
-        Community community = communityRepository.findByOwnerIdAndName(userId, name)
+    @Override
+    public Community updateCommunity(UUID userId, UUID communityId, UpdateCommunityRequestDTO dto) {
+        Community community = communityRepository.findById(communityId)
                 .orElseThrow(() -> new IllegalArgumentException("No community ig"));
 
         if (!community.getOwnerId().equals(userId)) {
@@ -209,6 +213,11 @@ public class CommunityServiceImpl {
             }
         });
 
+        return community;
     }
 
+    @Override
+    public Community findById(UUID communityId) {
+        return communityRepository.findById(communityId).orElseThrow(() -> new RuntimeException("no communtty ig"));
+    }
 }

@@ -1,5 +1,6 @@
 package com.valka.nakama.community.dto;
 
+import com.valka.nakama.community.entity.Community;
 import com.valka.nakama.community.enums.CommunityJoinPolicy;
 import com.valka.nakama.community.enums.CommunityStatus;
 import com.valka.nakama.community.enums.CommunityVisibility;
@@ -23,4 +24,17 @@ public class CommunityDTO {
     private CommunityVisibility visibility;
     private CommunityJoinPolicy joinPolicy;
     private CommunityStatus status;
+
+    public static CommunityDTO from(Community community){
+        return CommunityDTO
+                .builder()
+                .id(community.getId())
+                .ownerId(community.getOwnerId())
+                .status(community.getStatus())
+                .description(community.getDescription())
+                .visibility(community.getVisibility())
+                .joinPolicy(community.getJoinPolicy())
+                .imageUrl(community.getImageUrl())
+                .build();
+    }
 }
