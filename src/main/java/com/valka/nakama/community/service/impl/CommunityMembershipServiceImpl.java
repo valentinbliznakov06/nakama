@@ -5,7 +5,6 @@ import com.valka.nakama.community.entity.CommunityMembership;
 import com.valka.nakama.community.enums.CommunityJoinPolicy;
 import com.valka.nakama.community.enums.CommunityMemberRole;
 import com.valka.nakama.community.enums.CommunityMemberStatus;
-import com.valka.nakama.community.facade.CommunityFacade;
 import com.valka.nakama.community.repository.CommunityMembershipRepository;
 import com.valka.nakama.community.service.CommunityMembershipService;
 import lombok.RequiredArgsConstructor;
@@ -43,16 +42,11 @@ public class CommunityMembershipServiceImpl implements CommunityMembershipServic
 
     @Transactional
     @Override
-    public void leaveCommunity(Community community, UUID userId){
-        CommunityMembership membership = communityMembershipRepository.findByCommunityIdAndUserId(community.getId(), userId)
-                .orElseThrow(
-                        () -> new IllegalArgumentException("Either u left long ago or u js were not there ")
-                );
-
+    public void leaveCommunity(CommunityMembership membership){
         if(membership.getRole() != CommunityMemberRole.OWNER){
             communityMembershipRepository.delete(membership);
         }else{
-            if(communityMembershipRepository.countByCommunityIdAndRole(community.getId(), membership.getRole()) <= 1){
+            if(communityMembershipRepository.countByCommunityIdAndRole(membership.getCommunity().getId(), membership.getRole()) <= 1){
                 throw new IllegalArgumentException("No other owner");
             }
 
@@ -62,22 +56,21 @@ public class CommunityMembershipServiceImpl implements CommunityMembershipServic
 
     @Transactional
     @Override
-    public void removeMember(UUID communityId, UUID userId, UUID memberId){
+    public void removeMember(CommunityMembership userMembership, CommunityMembership otherMembership){
+        boolean hasPermission = userMembership.getRole() == CommunityMemberRole.OWNER
+                || userMembership.getRole() == CommunityMemberRole.ADMIN;
 
-            CommunityMembership userMembership = communityMembershipRepository
-                    .findByCommunityIdAndUserId(communityId, userId)
-                    .orElseThrow(
-                            () -> new IllegalArgumentException("No such membership")
-                    );
+        if (!hasPermission) {
+            throw new IllegalStateException("You do not have permission to remove members");
+        }
 
-            if(userMembership.getRole() == CommunityMemberRole.ADMIN && !userMembership.getId().equals(memberId)){
-                communityMembershipRepository.delete(communityMembershipRepository
-                        .findByCommunityIdAndUserId(communityId, memberId)
-                        .orElseThrow(
-                                () -> new IllegalArgumentException("No such membership")
-                        ));
-            }
+        if (userMembership.getId().equals(otherMembership.getId())) {
+            throw new IllegalArgumentException("You cannot remove yourself this way");
+        }
+
+        communityMembershipRepository.delete(otherMembership);
     }
+
 
     @Override
     public boolean existsByCommunityIdAndUserId(UUID communityId, UUID userId){

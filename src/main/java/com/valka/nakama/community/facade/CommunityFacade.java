@@ -54,4 +54,21 @@ public class CommunityFacade {
 
         return communityJoinRequestService.updateJoinRequest(membership, requestId, status);
     }
+
+    public void removeMember(UUID userId, UUID communityId, UUID memberId){
+        CommunityMembership userMembership = communityMembershipService
+                .findByCommunityIdAndUserId(communityId, userId);
+
+        CommunityMembership otherMembership = communityMembershipService
+                .findByCommunityIdAndUserId(communityId, memberId);
+
+        communityMembershipService.removeMember(userMembership, otherMembership);
+
+    }
+
+    public void leaveCommunity(UUID communityId, UUID userId){
+        CommunityMembership membership = communityMembershipService.findByCommunityIdAndUserId(communityId, userId);
+
+        communityMembershipService.leaveCommunity(membership);
+    }
 }

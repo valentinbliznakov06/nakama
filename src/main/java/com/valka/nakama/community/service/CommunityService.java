@@ -26,4 +26,7 @@ public interface CommunityService {
     @Transactional(readOnly = true)
     GetMyCommunityRequestDTO getMyCommunities(UUID ownerId, Pageable pageable);
 
+    @Transactional(readOnly = true)
+    boolean existByCommunityId(UUID communityId);
+
 }

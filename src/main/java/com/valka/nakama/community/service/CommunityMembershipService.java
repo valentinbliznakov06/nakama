@@ -8,6 +8,13 @@ import java.util.UUID;
 
 public interface CommunityMembershipService {
     CommunityMembership save(CommunityMembership build);
+
+    @Transactional
+    void leaveCommunity(CommunityMembership membership);
+
+    @Transactional
+    void removeMember(CommunityMembership userMembership, CommunityMembership otherMembership);
+
     boolean existsByCommunityIdAndUserId(UUID communityId, UUID userId);
     void deleteById(UUID id);
 
@@ -15,12 +22,6 @@ public interface CommunityMembershipService {
 
     @Transactional
     CommunityMembership joinCommunity(Community community, UUID userId);
-
-    @Transactional
-    void leaveCommunity(Community community, UUID userId);
-
-    @Transactional
-    void removeMember(UUID communityId, UUID userId, UUID memberId);
 
     void createOwnerMembership(Community savedCommunity, UUID userId);
 }
