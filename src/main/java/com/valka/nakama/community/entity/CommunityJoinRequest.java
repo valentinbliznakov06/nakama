@@ -2,20 +2,26 @@ package com.valka.nakama.community.entity;
 
 import com.valka.nakama.community.enums.CommunityJoinRequestStatus;
 import jakarta.persistence.*;
-import org.springframework.data.annotation.Id;
+import lombok.*;
 
 import java.time.LocalDateTime;
 import java.util.UUID;
 
 @Entity
 @Table(name = "community_join_requests")
+@Getter
+@Setter
+@AllArgsConstructor
+@NoArgsConstructor
+@Builder
 public class CommunityJoinRequest {
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
-    private long id;
+    private UUID id;
 
-    @Column(nullable = false)
-    private UUID communityId;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "community_id")
+    private Community community;
 
     @Column(nullable = false)
     private UUID requestorId;

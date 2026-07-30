@@ -5,7 +5,6 @@ import com.valka.nakama.community.dto.CreateCommunityRequestDTO;
 import com.valka.nakama.community.dto.GetMyCommunityRequestDTO;
 import com.valka.nakama.community.dto.UpdateCommunityRequestDTO;
 import com.valka.nakama.community.entity.Community;
-import com.valka.nakama.community.entity.CommunityMembership;
 import com.valka.nakama.community.enums.*;
 import com.valka.nakama.community.repository.CommunityRepository;
 import com.valka.nakama.community.service.CommunityMembershipService;
@@ -31,7 +30,6 @@ import java.util.concurrent.CompletableFuture;
 @Service
 public class CommunityServiceImpl implements CommunityService {
     private final CommunityRepository communityRepository;
-    private final CommunityMembershipService communityMembershipService;
     private final TransactionTemplate transactionTemplate;
     private final TaskExecutor taskExecutor;
 
@@ -56,40 +54,32 @@ public class CommunityServiceImpl implements CommunityService {
             throw new RuntimeException("Error occurred reading the shit", e);
         }
 
-        if(communityRepository.existsByName(dto.getName())){
+        if (communityRepository.existsByName(dto.getName())) {
             throw new IllegalArgumentException("Community with name " + dto.getName() + " already exists");
         }
 
-        Community savedCommunity = communityRepository.save(Community
-                .builder()
+        Community community = Community.builder()
                 .name(dto.getName())
                 .description(dto.getDescription())
                 .visibility(dto.getVisibility() == null ? CommunityVisibility.PUBLIC : dto.getVisibility())
                 .joinPolicy(dto.getJoinPolicy() == null ? CommunityJoinPolicy.OPEN : dto.getJoinPolicy())
                 .status(CommunityStatus.ACTIVE)
                 .ownerId(userId)
-                .build()
-        );
+                .build();
+
+        Community savedCommunity = communityRepository.save(community);
 
         savedCommunity.setImageUrl(savedCommunity.getId().toString());
+        savedCommunity = communityRepository.save(savedCommunity);
 
-        CommunityMembership savedCommunityMembership = communityMembershipService.save(CommunityMembership
-                .builder()
-                .userId(userId)
-                .community(savedCommunity)
-                .status(CommunityMemberStatus.ACTIVE)
-                .role(CommunityMemberRole.OWNER)
-                .build()
-        );
-
-        setImage(savedCommunity, savedCommunityMembership, imageBytes, originalFilename, contentType);
+        setImage(savedCommunity, imageBytes, originalFilename, contentType);
 
         return savedCommunity;
     }
 
-    private void setImage(Community savedCommunity, CommunityMembership savedCommunityMembership, byte[] imageBytes, String originalFilename, String contentType) {
+
+    private void setImage(Community savedCommunity, byte[] imageBytes, String originalFilename, String contentType) {
         final UUID communityId = savedCommunity.getId();
-        final UUID membershipId = savedCommunityMembership.getId();
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
             @Override
             public void afterCommit() {
@@ -97,7 +87,6 @@ public class CommunityServiceImpl implements CommunityService {
                     CompletableFuture.runAsync(() -> saveImage(imageBytes, originalFilename, contentType, communityId), taskExecutor)
                             .exceptionally(ex -> {
                                 transactionTemplate.execute(status -> {
-                                    communityMembershipService.deleteById(membershipId);
                                     communityRepository.deleteById(communityId);
                                     return null;
                                 });

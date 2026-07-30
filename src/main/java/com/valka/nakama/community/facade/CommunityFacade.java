@@ -1,0 +1,57 @@
+package com.valka.nakama.community.facade;
+
+import com.valka.nakama.community.dto.CreateCommunityJoinRequestDTO;
+import com.valka.nakama.community.dto.CreateCommunityRequestDTO;
+import com.valka.nakama.community.entity.Community;
+import com.valka.nakama.community.entity.CommunityJoinRequest;
+import com.valka.nakama.community.entity.CommunityMembership;
+import com.valka.nakama.community.enums.CommunityJoinRequestStatus;
+import com.valka.nakama.community.repository.CommunityJoinRequestRepository;
+import com.valka.nakama.community.service.CommunityJoinRequestService;
+import com.valka.nakama.community.service.CommunityService;
+import com.valka.nakama.community.service.CommunityMembershipService;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.UUID;
+
+@Component
+@RequiredArgsConstructor
+public class CommunityFacade {
+
+    private final CommunityService communityService;
+    private final CommunityMembershipService communityMembershipService;
+    private final CommunityJoinRequestService communityJoinRequestService;
+
+    @Transactional
+    public Community createCommunityWorkflow(CreateCommunityRequestDTO dto, UUID userId) {
+
+        Community savedCommunity = communityService.createCommunity(dto, userId);
+
+        communityMembershipService.createOwnerMembership(savedCommunity, userId);
+
+        return savedCommunity;
+    }
+
+    @Transactional
+    public CommunityMembership joinCommunityWorkflow(UUID communityId, UUID userId) {
+        Community community = communityService.findById(communityId);
+
+        return communityMembershipService.joinCommunity(community, userId);
+    }
+
+    @Transactional
+    public CommunityJoinRequest createJoinRequest(UUID userId, UUID communityId, CreateCommunityJoinRequestDTO dto){
+        Community community = communityService.findById(communityId);
+
+        return communityJoinRequestService.createJoinRequest(userId,community, dto);
+    }
+
+    @Transactional
+    public CommunityJoinRequest  updateJoinRequestWorkflow(UUID userId, UUID communityId, UUID requestId, CommunityJoinRequestStatus status){
+        CommunityMembership membership = communityMembershipService.findByCommunityIdAndUserId(communityId, userId);
+
+        return communityJoinRequestService.updateJoinRequest(membership, requestId, status);
+    }
+}

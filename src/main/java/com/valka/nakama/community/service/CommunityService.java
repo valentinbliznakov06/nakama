@@ -4,6 +4,7 @@ import com.valka.nakama.community.dto.CreateCommunityRequestDTO;
 import com.valka.nakama.community.dto.GetMyCommunityRequestDTO;
 import com.valka.nakama.community.dto.UpdateCommunityRequestDTO;
 import com.valka.nakama.community.entity.Community;
+import com.valka.nakama.community.entity.CommunityMembership;
 import org.springframework.data.domain.Pageable;
 import org.springframework.transaction.annotation.Transactional;
 

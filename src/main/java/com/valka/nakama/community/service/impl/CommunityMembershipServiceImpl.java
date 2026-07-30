@@ -5,8 +5,9 @@ import com.valka.nakama.community.entity.CommunityMembership;
 import com.valka.nakama.community.enums.CommunityJoinPolicy;
 import com.valka.nakama.community.enums.CommunityMemberRole;
 import com.valka.nakama.community.enums.CommunityMemberStatus;
+import com.valka.nakama.community.facade.CommunityFacade;
 import com.valka.nakama.community.repository.CommunityMembershipRepository;
-import com.valka.nakama.community.service.CommunityService;
+import com.valka.nakama.community.service.CommunityMembershipService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -15,20 +16,18 @@ import java.util.UUID;
 
 @RequiredArgsConstructor
 @Service
-public class CommunityMembershipServiceImpl {
-
-    private final CommunityService communityService;
+public class CommunityMembershipServiceImpl implements CommunityMembershipService {
     private final CommunityMembershipRepository communityMembershipRepository;
 
     @Transactional
-    public CommunityMembership joinCommunity(UUID communityId, UUID userId){
-        Community community = communityService.findById(communityId);
+    @Override
+    public CommunityMembership joinCommunity(Community community, UUID userId){
 
         if (community.getJoinPolicy() != CommunityJoinPolicy.OPEN) {
             throw new IllegalStateException("Community is not open for direct joining");
         }
 
-        if(communityMembershipRepository.existsByCommunityIdAndUserId(communityId, userId)){
+        if(communityMembershipRepository.existsByCommunityIdAndUserId(community.getId(), userId)){
             throw new IllegalArgumentException("User is already a member");
         }
 
@@ -43,9 +42,9 @@ public class CommunityMembershipServiceImpl {
     }
 
     @Transactional
-    public void leaveCommunity(UUID communityId, UUID userId){
-        Community community = communityService.findById(communityId);
-        CommunityMembership membership = communityMembershipRepository.findByCommunityIdAndUserId(communityId, userId)
+    @Override
+    public void leaveCommunity(Community community, UUID userId){
+        CommunityMembership membership = communityMembershipRepository.findByCommunityIdAndUserId(community.getId(), userId)
                 .orElseThrow(
                         () -> new IllegalArgumentException("Either u left long ago or u js were not there ")
                 );
@@ -53,7 +52,7 @@ public class CommunityMembershipServiceImpl {
         if(membership.getRole() != CommunityMemberRole.OWNER){
             communityMembershipRepository.delete(membership);
         }else{
-            if(communityMembershipRepository.countByCommunityIdAndRole(communityId, membership.getRole()) <= 1){
+            if(communityMembershipRepository.countByCommunityIdAndRole(community.getId(), membership.getRole()) <= 1){
                 throw new IllegalArgumentException("No other owner");
             }
 
@@ -62,6 +61,7 @@ public class CommunityMembershipServiceImpl {
     }
 
     @Transactional
+    @Override
     public void removeMember(UUID communityId, UUID userId, UUID memberId){
 
             CommunityMembership userMembership = communityMembershipRepository
@@ -77,5 +77,35 @@ public class CommunityMembershipServiceImpl {
                                 () -> new IllegalArgumentException("No such membership")
                         ));
             }
+    }
+
+    @Override
+    public boolean existsByCommunityIdAndUserId(UUID communityId, UUID userId){
+        return communityMembershipRepository.existsByCommunityIdAndUserId(communityId, userId);
+    }
+
+    public CommunityMembership save(CommunityMembership build){
+        return communityMembershipRepository.save(build);
+    }
+
+    public CommunityMembership findByCommunityIdAndUserId(UUID communityId, UUID userId){
+        return communityMembershipRepository.findByCommunityIdAndUserId(communityId, userId).orElseThrow(() -> new IllegalArgumentException("No such entity ig"));
+    }
+
+    public void deleteById(UUID id){
+        communityMembershipRepository.deleteById(id);
+    }
+
+    @Transactional
+    @Override
+    public void createOwnerMembership(Community savedCommunity, UUID userId) {
+        CommunityMembership membership = CommunityMembership.builder()
+                .community(savedCommunity)
+                .userId(userId)
+                .role(CommunityMemberRole.OWNER)
+                .status(CommunityMemberStatus.ACTIVE)
+                .build();
+
+        communityMembershipRepository.save(membership);
     }
 }
