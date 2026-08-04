@@ -44,6 +44,10 @@ public class CommunityJoinRequestServiceImpl {
         CommunityJoinRequest jr = repository.findById(requestId)
                 .orElseThrow(() -> new IllegalArgumentException("No req"));
 
+        if(member.getCommunity().getId() != jr.getCommunity().getId()){
+            throw new IllegalArgumentException("Can;t decide for other communities");
+        }
+
         jr.setStatus(status);
 
         return jr;

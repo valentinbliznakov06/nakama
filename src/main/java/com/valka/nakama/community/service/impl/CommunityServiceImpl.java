@@ -131,7 +131,7 @@ public class CommunityServiceImpl implements CommunityService {
     @Override
     public GetMyCommunityRequestDTO getMyCommunities(UUID ownerId, Pageable pageable){
         Page<Community> communityPage = communityRepository.findByOwnerId(ownerId, pageable);
-        if(communityPage == null){
+        if (communityPage.isEmpty()) {
             throw new IllegalArgumentException("Nothing here ig");
         }
 
@@ -149,6 +149,11 @@ public class CommunityServiceImpl implements CommunityService {
                 ).toList();
 
         return new GetMyCommunityRequestDTO(communityPage, myCommunities);
+    }
+
+    @Override
+    public boolean existByCommunityId(UUID communityId) {
+        return communityRepository.existsById(communityId);
     }
 
     @Transactional

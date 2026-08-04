@@ -49,10 +49,17 @@ public class CommunityFacade {
     }
 
     @Transactional
-    public CommunityJoinRequest  updateJoinRequestWorkflow(UUID userId, UUID communityId, UUID requestId, CommunityJoinRequestStatus status){
+    public CommunityJoinRequest updateJoinRequestWorkflow(UUID userId, UUID communityId, UUID requestId, CommunityJoinRequestStatus status){
         CommunityMembership membership = communityMembershipService.findByCommunityIdAndUserId(communityId, userId);
 
-        return communityJoinRequestService.updateJoinRequest(membership, requestId, status);
+        CommunityJoinRequest communityJoinRequest = communityJoinRequestService.updateJoinRequest(membership, requestId, status);
+
+        if (communityJoinRequest.getStatus() == CommunityJoinRequestStatus.APPROVED) {
+            Community community = communityJoinRequest.getCommunity();
+            communityMembershipService.joinCommunity(community, communityJoinRequest.getRequestorId(), communityJoinRequest);
+        }
+
+        return communityJoinRequest;
     }
 
     public void removeMember(UUID userId, UUID communityId, UUID memberId){

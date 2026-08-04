@@ -1,8 +1,10 @@
 package com.valka.nakama.community.service.impl;
 
 import com.valka.nakama.community.entity.Community;
+import com.valka.nakama.community.entity.CommunityJoinRequest;
 import com.valka.nakama.community.entity.CommunityMembership;
 import com.valka.nakama.community.enums.CommunityJoinPolicy;
+import com.valka.nakama.community.enums.CommunityJoinRequestStatus;
 import com.valka.nakama.community.enums.CommunityMemberRole;
 import com.valka.nakama.community.enums.CommunityMemberStatus;
 import com.valka.nakama.community.repository.CommunityMembershipRepository;
@@ -24,6 +26,30 @@ public class CommunityMembershipServiceImpl implements CommunityMembershipServic
 
         if (community.getJoinPolicy() != CommunityJoinPolicy.OPEN) {
             throw new IllegalStateException("Community is not open for direct joining");
+        }
+
+        if(communityMembershipRepository.existsByCommunityIdAndUserId(community.getId(), userId)){
+            throw new IllegalArgumentException("User is already a member");
+        }
+
+        CommunityMembership membership = CommunityMembership.builder()
+                .community(community)
+                .userId(userId)
+                .role(CommunityMemberRole.MEMBER)
+                .status(CommunityMemberStatus.ACTIVE)
+                .build();
+
+        return communityMembershipRepository.save(membership);
+    }
+
+    @Override
+    @Transactional
+    public CommunityMembership joinCommunity(Community community, UUID userId, CommunityJoinRequest request){
+
+        boolean isApproved = request.getStatus() == CommunityJoinRequestStatus.APPROVED;
+
+        if(!isApproved){
+            throw new IllegalArgumentException("Not approved request");
         }
 
         if(communityMembershipRepository.existsByCommunityIdAndUserId(community.getId(), userId)){
