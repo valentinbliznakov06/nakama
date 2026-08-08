@@ -2,12 +2,18 @@ package com.valka.nakama.community.entity;
 
 import com.valka.nakama.community.enums.CommunityInvitationStatus;
 import jakarta.persistence.*;
+import lombok.*;
 
 import java.time.LocalDateTime;
 import java.util.UUID;
 
 @Entity
 @Table(name = "community_invitation")
+@Getter
+@Setter
+@NoArgsConstructor
+@AllArgsConstructor
+@Builder
 public class CommunityInvitation {
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)

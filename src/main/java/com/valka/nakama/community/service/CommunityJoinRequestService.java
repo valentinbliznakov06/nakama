@@ -9,7 +9,6 @@ import com.valka.nakama.community.enums.CommunityJoinRequestStatus;
 import java.util.UUID;
 
 public interface CommunityJoinRequestService {
-    Community findByIf(UUID communityId);
     CommunityJoinRequest createJoinRequest(UUID userId, Community community, CreateCommunityJoinRequestDTO dto);
     CommunityJoinRequest updateJoinRequest(CommunityMembership member, UUID requestId, CommunityJoinRequestStatus status);
 }

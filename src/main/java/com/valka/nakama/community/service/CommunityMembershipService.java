@@ -1,6 +1,7 @@
 package com.valka.nakama.community.service;
 
 import com.valka.nakama.community.entity.Community;
+import com.valka.nakama.community.entity.CommunityInvitation;
 import com.valka.nakama.community.entity.CommunityJoinRequest;
 import com.valka.nakama.community.entity.CommunityMembership;
 import org.springframework.transaction.annotation.Transactional;
@@ -11,6 +12,7 @@ public interface CommunityMembershipService {
     CommunityMembership save(CommunityMembership build);
 
     CommunityMembership joinCommunity(Community community, UUID userId, CommunityJoinRequest request);
+    CommunityMembership joinCommunity(CommunityInvitation invitation);
 
     @Transactional
     void leaveCommunity(CommunityMembership membership);
